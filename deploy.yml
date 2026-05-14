@@ -1,0 +1,5 @@
+---
+- name: Wdrożenie i testowanie
+  hosts: Endpoints
+  roles:
+    - deploy_petclinic

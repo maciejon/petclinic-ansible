@@ -1,0 +1,37 @@
+---
+- name: Wykonanie podstawowych procedur systemowych
+  hosts: all
+  tasks:
+    - name: Ping do wszystkich maszyn
+      ansible.builtin.ping:
+
+- name: Operacje na maszynach docelowych
+  hosts: Endpoints
+  tasks:
+    - name: Skopiuj plik inwentaryzacji na maszyny końcowe
+      ansible.builtin.copy:
+        src: ./inventory.ini
+        dest: /tmp/inventory.ini
+        mode: '0644'
+
+    - name: Zaktualizuj pakiety w systemie
+      ansible.builtin.apt:
+        update_cache: yes
+        upgrade: dist
+      when: ansible_os_family == "Debian"
+
+    - name: Sprawdzenie rng-tools
+      ansible.builtin.package:
+        name: rng-tools
+        state: present
+
+    - name: Zrestartuj usługę sshd
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
+
+    - name: Zrestartuj usługę rngd
+      ansible.builtin.service:
+        name: rng-tools
+        state: restarted
+

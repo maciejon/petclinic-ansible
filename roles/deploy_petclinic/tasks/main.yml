@@ -1,0 +1,53 @@
+- name: Sprawdź miejsce na dysku
+  ansible.builtin.command: df -h /
+  register: disk_space
+  ignore_errors: yes
+
+- name: Wyświetl stan dysku
+  ansible.builtin.debug:
+    var: disk_space.stdout_lines
+
+- name: Instalacja zależności
+  ansible.builtin.apt:
+    name: [apt-transport-https, ca-certificates, curl, python3-pip]
+    state: present
+
+- name: Instalacja Dockera
+  ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
+  args:
+    creates: /usr/bin/docker
+
+- name: Instalacja biblioteki Pythona (wymagane przez Ansible Docker)
+  ansible.builtin.apt:
+    name: python3-docker
+    state: present
+    update_cache: yes
+
+- name: Uruchomienie aplikacji
+  community.docker.docker_container:
+    name: petclinic-sandbox
+    image: maciejon/spring-petclinic:latest
+    state: started
+    restart_policy: always
+    ports:
+      - "9090:8080"
+
+- name: Czekaj na start aplikacji
+  ansible.builtin.pause:
+    seconds: 15
+
+- name: Test łączności
+  ansible.builtin.uri:
+    url: http://localhost:9090/
+  register: app_response
+  retries: 3
+  delay: 5
+
+- name: Wynik weryfikacji
+  ansible.builtin.debug:
+    msg: "Status aplikacji: {{ app_response.status }}"
+
+- name: Usunięcie kontenera
+  community.docker.docker_container:
+    name: petclinic-sandbox
+    state: absent
